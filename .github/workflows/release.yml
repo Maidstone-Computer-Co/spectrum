@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform.name }}
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - name: linux
+            runner: ubuntu-latest
+            artifact: SpectrumEditor-linux-x86_64.tar.gz
+          - name: macos
+            runner: macos-latest
+            artifact: SpectrumEditor-macos.zip
+          - name: windows
+            runner: windows-latest
+            artifact: SpectrumEditor-windows.zip
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Linux build tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y binutils
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Build app
+        run: uv run pyinstaller SpectrumEditor.spec
+
+      - name: Package Linux archive
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p release-assets
+          tar -C dist -czf release-assets/${{ matrix.platform.artifact }} .
+
+      - name: Package macOS archive
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p release-assets
+          ditto -c -k --keepParent dist/SpectrumEditor.app release-assets/${{ matrix.platform.artifact }}
+
+      - name: Package Windows archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release-assets
+          Compress-Archive -Path dist/* -DestinationPath release-assets/${{ matrix.platform.artifact }} -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform.artifact }}
+          path: release-assets/${{ matrix.platform.artifact }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: SpectrumEditor ${{ github.ref_name }}
+          files: release-assets/*
+          fail_on_unmatched_files: true

@@ -1,0 +1,80 @@
+[project]
+name = "spectrum-editor"
+version = "0.3.0"
+description = "A desktop photo editor focused on non-destructive editing and persistent history."
+readme = "README.md"
+package-mode = false
+requires-python = ">=3.13"
+license = "MIT"
+keywords = ["photo-editor", "desktop", "pyside6", "image-processing"]
+dependencies = [
+    "PySide6>=6.0",
+    "Pillow>=10.0",
+    "NumPy>=1.26",
+]
+
+authors = [
+    { name = "Olly Ewert", email = "olly@ewert.co.nz" },
+]
+maintainers = [
+    { name = "Maidstone Computer Co" },
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics :: Editors",
+]
+
+[project.urls]
+Homepage = "https://github.com/Maidstone-Computer-Co/spectrum"
+Repository = "https://github.com/Maidstone-Computer-Co/spectrum"
+Issues = "https://github.com/Maidstone-Computer-Co/spectrum/issues"
+
+[dependency-groups]
+dev = [
+    "coverage",
+    "pytest",
+    "ruff",
+    "pyinstaller>=6.0",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+
+[tool.semantic_release]
+version_toml = [
+    "pyproject.toml:project.version"
+]
+version_variables = [
+    "spectrum/__init__.py:__version__"
+]
+branch = "main"
+upload_to_PyPI = false
+commit_author = "github-actions[bot] <github-actions[bot]@users.noreply.github.com>"
+allow_zero_version = true
+build_command = """
+    uv lock --upgrade-package "spectrum-editor"
+    git add uv.lock
+"""
+mode = "update"
+
+[tool.semantic_release.changelog.default_templates]
+changelog_file = "CHANGELOG.md"
+
+[tool.semantic_release.remote]
+type = "github"
